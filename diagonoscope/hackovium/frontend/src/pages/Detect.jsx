@@ -455,7 +455,7 @@ const Detect = () => {
     const downloadReport = async () => {
         if (!reportRef.current) return;
         try {
-            const canvas = await html2canvas(reportRef.current, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+            const canvas = await html2canvas(reportRef.current, { scale: 2, backgroundColor: '#ffffff', useCORS: true, allowTaint: true });
             const imgData = canvas.toDataURL('image/png');
             const pdf = new jsPDF('p', 'mm', 'a4');
             const pdfWidth = pdf.internal.pageSize.getWidth();
@@ -463,7 +463,10 @@ const Detect = () => {
             const imgHeight = (imgProps.height * pdfWidth) / imgProps.width;
             pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, imgHeight);
             pdf.save(`DiagnoScope_Report_${formData.name || 'Patient'}_${Date.now()}.pdf`);
-        } catch (err) { alert("Could not generate report. Please try again."); }
+        } catch (err) { 
+            console.error("Detect Download Error:", err);
+            alert("Could not generate report. Please try again."); 
+        }
     };
 
     return (

@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import html2canvas from 'html2canvas';
+import { jsPDF } from 'jspdf';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useVoice } from '../context/VoiceContext';
@@ -474,7 +475,7 @@ const AdvancedAnalysis = () => {
 
             const reportReq = {
                 patient_name: location.state?.formData?.name || "Patient",
-                doctor_name: currentUser.doctor_name || "Dr. User",
+                doctor_name: currentUser?.doctor_name || "Dr. User",
                 diagnosis: diagnosis,
                 confidence: confidence / 100,
                 metrics: metrics,
@@ -483,11 +484,151 @@ const AdvancedAnalysis = () => {
                 ai_insight: aiInsight
             };
 
-            const blob = await generateUnifiedReport(reportReq);
+            let blob;
+            try {
+                blob = await generateUnifiedReport(reportReq);
+            } catch (backendErr) {
+                console.warn("Backend report generator unavailable, generating client-side PDF:", backendErr);
+                
+                // Resilient Client-Side PDF Generation using jsPDF
+                const doc = new jsPDF('p', 'mm', 'a4');
+                const pageWidth = doc.internal.pageSize.getWidth();
+                
+                // Header Banner
+                doc.setFillColor(15, 23, 42); // Dark slate
+                doc.rect(0, 0, pageWidth, 30, 'F');
+                
+                doc.setTextColor(0, 212, 255); // Cyan
+                doc.setFontSize(20);
+                doc.setFont('helvetica', 'bold');
+                doc.text("DIAGNOSCOPE AI", 14, 18);
+                
+                doc.setTextColor(148, 163, 184); // Slate
+                doc.setFontSize(9);
+                doc.setFont('helvetica', 'normal');
+                doc.text("CLINICAL DIAGNOSTIC REPORT // SECURE HEALTHCARE TELEMETRY", 14, 25);
+                
+                doc.setTextColor(255, 255, 255);
+                doc.setFontSize(9);
+                doc.text(`Date: ${new Date().toLocaleDateString()}`, pageWidth - 14, 18, { align: 'right' });
+                doc.text(`Modality: ${modality}`, pageWidth - 14, 25, { align: 'right' });
+
+                // Patient & Doctor Information Box
+                doc.setDrawColor(226, 232, 240);
+                doc.setFillColor(248, 250, 252);
+                doc.roundedRect(14, 38, pageWidth - 28, 28, 3, 3, 'FD');
+                
+                doc.setTextColor(51, 65, 85);
+                doc.setFontSize(10);
+                doc.setFont('helvetica', 'bold');
+                doc.text(`Patient Case ID:`, 20, 48);
+                doc.text(`Attending Physician:`, 20, 58);
+                
+                doc.setFont('helvetica', 'normal');
+                doc.text(String(reportReq.patient_name || 'Anonymous'), 65, 48);
+                doc.text(String(reportReq.doctor_name || 'Dr. Physician'), 65, 58);
+                
+                doc.setFont('helvetica', 'bold');
+                doc.text(`Primary Diagnosis:`, 115, 48);
+                doc.text(`AI Confidence:`, 115, 58);
+                
+                doc.setFont('helvetica', 'normal');
+                doc.setTextColor(2, 132, 199); // Blue
+                doc.text(String(diagnosis), 158, 48);
+                doc.text(`${(confidence).toFixed(1)}%`, 158, 58);
+
+                let currentY = 74;
+
+                // Add scan image if available
+                const scanBase64 = images.original || images.segmentation || images.heatmap;
+                if (scanBase64) {
+                    try {
+                        const imgFormat = scanBase64.startsWith('/9j/') ? 'JPEG' : 'PNG';
+                        doc.addImage(`data:image/${imgFormat.toLowerCase()};base64,${scanBase64}`, imgFormat, 14, currentY, 80, 80);
+                        
+                        // Add metrics box next to image
+                        doc.setDrawColor(226, 232, 240);
+                        doc.setFillColor(255, 255, 255);
+                        doc.roundedRect(100, currentY, pageWidth - 114, 80, 2, 2, 'FD');
+                        
+                        doc.setTextColor(15, 23, 42);
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(10.5);
+                        doc.text("Clinical Observations & Metrics", 106, currentY + 10);
+                        
+                        doc.setFont('helvetica', 'normal');
+                        doc.setFontSize(8.5);
+                        doc.setTextColor(71, 85, 105);
+                        
+                        let metricY = currentY + 20;
+                        const metricEntries = Object.entries(metrics || {});
+                        if (metricEntries.length > 0) {
+                            metricEntries.slice(0, 6).forEach(([k, v]) => {
+                                if (typeof v !== 'object') {
+                                    doc.text(`• ${k.replace(/_/g, ' ')}: ${v}`, 106, metricY);
+                                    metricY += 7;
+                                }
+                            });
+                        } else {
+                            doc.text("• Scan analysis completed with standardized baseline.", 106, metricY);
+                            metricY += 7;
+                            doc.text(`• Diagnostic Class: ${diagnosis}`, 106, metricY);
+                        }
+                        
+                        currentY += 88;
+                    } catch (imgErr) {
+                        console.warn("Could not attach image to PDF:", imgErr);
+                    }
+                }
+
+                // AI Clinical Insights
+                if (aiInsight) {
+                    doc.setDrawColor(186, 230, 253);
+                    doc.setFillColor(240, 249, 255);
+                    doc.roundedRect(14, currentY, pageWidth - 28, 30, 2, 2, 'FD');
+                    
+                    doc.setTextColor(3, 105, 161);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(10);
+                    doc.text("AI Clinical Insights", 20, currentY + 8);
+                    
+                    doc.setFont('helvetica', 'normal');
+                    doc.setTextColor(51, 65, 85);
+                    doc.setFontSize(8);
+                    const insightText = typeof aiInsight === 'object' ? JSON.stringify(aiInsight) : String(aiInsight);
+                    const splitInsight = doc.splitTextToSize(insightText, pageWidth - 42);
+                    doc.text(splitInsight.slice(0, 3), 20, currentY + 16);
+                    currentY += 36;
+                }
+
+                // Doctor Treatment Plan / Review Notes
+                if (treatmentPlan || doctorNotes) {
+                    doc.setTextColor(15, 23, 42);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(10);
+                    doc.text("Attending Physician Notes & Treatment Plan", 14, currentY + 6);
+                    
+                    doc.setFont('helvetica', 'normal');
+                    doc.setTextColor(71, 85, 105);
+                    doc.setFontSize(8.5);
+                    const notesText = [doctorNotes ? `Notes: ${doctorNotes}` : '', treatmentPlan ? `Treatment: ${treatmentPlan}` : ''].filter(Boolean).join('\n');
+                    const splitNotes = doc.splitTextToSize(notesText, pageWidth - 28);
+                    doc.text(splitNotes.slice(0, 6), 14, currentY + 14);
+                    currentY += 30;
+                }
+
+                // Medical Disclaimer
+                doc.setFontSize(7);
+                doc.setTextColor(148, 163, 184);
+                doc.text("DISCLAIMER: AI-generated findings are for clinical decision support only and do not replace professional medical diagnosis.", 14, 285);
+                
+                blob = doc.output('blob');
+            }
+
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `Report_${reportReq.patient_name}_${modality.replace(" ", "_")}.pdf`;
+            a.download = `Report_${reportReq.patient_name}_${modality.replace(/ /g, "_")}.pdf`;
             document.body.appendChild(a);
             a.click();
             window.URL.revokeObjectURL(url);
@@ -495,7 +636,7 @@ const AdvancedAnalysis = () => {
 
         } catch (error) {
             console.error("Report Error:", error);
-            alert("Failed to download report. Make sure the backend is running.");
+            alert("Could not generate report. Please check scan details and try again.");
         } finally {
             setIsLoading(false);
         }
