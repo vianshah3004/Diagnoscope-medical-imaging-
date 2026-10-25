@@ -1,0 +1,251 @@
+/* =====================================================
+   MEDICAL IMAGE VIEWER — Universal Styles
+   Used by MedicalImageModal.jsx across all pages.
+   ===================================================== */
+
+/* === CLICKABLE IMAGE TRIGGER === */
+.image-zoom-trigger {
+    position: relative;
+    cursor: zoom-in;
+    overflow: hidden;
+    border-radius: 8px;
+    transition: box-shadow 0.25s ease, transform 0.25s ease;
+}
+
+.image-zoom-trigger:hover {
+    box-shadow: 0 0 0 2px rgba(0, 212, 255, 0.45), 0 4px 20px rgba(0, 212, 255, 0.15);
+    transform: translateY(-1px);
+}
+
+.image-zoom-trigger:focus-visible {
+    outline: 2px solid var(--primary, #00d4ff);
+    outline-offset: 2px;
+}
+
+/* === HOVER OVERLAY BADGE ("🔍 Click to zoom") === */
+.zoom-overlay-badge {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(6px);
+    color: #00d4ff;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(0, 212, 255, 0.35);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    z-index: 2;
+    white-space: nowrap;
+}
+
+.image-zoom-trigger:hover .zoom-overlay-badge {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* === MODAL BACKDROP === */
+.medical-zoom-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: rgba(0, 0, 0, 0.92);
+    display: flex;
+    flex-direction: column;
+    animation: miv-fadeIn 0.2s ease-out;
+}
+
+@keyframes miv-fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* === HEADER TOOLBAR === */
+.medical-zoom-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    background: rgba(15, 15, 25, 0.95);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    flex-shrink: 0;
+    gap: 12px;
+    flex-wrap: wrap;
+    z-index: 2;
+}
+
+.medical-zoom-modal-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex-shrink: 1;
+}
+
+/* === TOOLBAR GROUP === */
+.medical-zoom-modal-toolbar {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 8px;
+    padding: 3px 4px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* === TOOLBAR BUTTONS === */
+.medical-zoom-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #cbd5e1;
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    white-space: nowrap;
+    font-family: inherit;
+}
+
+.medical-zoom-btn:hover {
+    background: rgba(0, 212, 255, 0.12);
+    color: #00d4ff;
+    border-color: rgba(0, 212, 255, 0.25);
+}
+
+.medical-zoom-btn:focus-visible {
+    outline: 2px solid #00d4ff;
+    outline-offset: 1px;
+}
+
+.medical-zoom-btn.active {
+    background: rgba(0, 212, 255, 0.18);
+    color: #00d4ff;
+    border-color: rgba(0, 212, 255, 0.4);
+    font-weight: 600;
+}
+
+/* === CANVAS / VIEWING AREA === */
+.medical-zoom-canvas-area {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+    /* Dark neutral clinical background */
+    background: radial-gradient(ellipse at center, rgba(15, 15, 25, 1) 0%, rgba(5, 5, 10, 1) 100%);
+}
+
+/* === FOOTER / HELPER BAR === */
+.medical-zoom-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 20px;
+    background: rgba(15, 15, 25, 0.95);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.78rem;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: 10px;
+    z-index: 2;
+}
+
+/* === RESPONSIVE === */
+@media (max-width: 900px) {
+    .medical-zoom-modal-header {
+        padding: 10px 14px;
+        gap: 8px;
+    }
+
+    .medical-zoom-modal-toolbar {
+        flex-wrap: wrap;
+    }
+
+    .medical-zoom-footer {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+        padding: 8px 14px;
+    }
+
+    .medical-zoom-footer > div {
+        flex-wrap: wrap;
+        gap: 8px !important;
+    }
+}
+
+@media (max-width: 600px) {
+    .medical-zoom-modal-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .medical-zoom-btn {
+        font-size: 0.75rem;
+        padding: 4px 8px;
+    }
+}
+
+/* === LIGHT MODE OVERRIDES === */
+[data-theme="light"] .medical-zoom-modal-backdrop {
+    background: rgba(240, 242, 245, 0.96);
+}
+
+[data-theme="light"] .medical-zoom-modal-header {
+    background: rgba(255, 255, 255, 0.98);
+    border-bottom-color: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .medical-zoom-modal-toolbar {
+    background: rgba(0, 0, 0, 0.04);
+    border-color: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .medical-zoom-btn {
+    color: #555;
+}
+
+[data-theme="light"] .medical-zoom-btn:hover {
+    background: rgba(0, 119, 182, 0.1);
+    color: #0077b6;
+    border-color: rgba(0, 119, 182, 0.25);
+}
+
+[data-theme="light"] .medical-zoom-btn.active {
+    background: rgba(0, 119, 182, 0.15);
+    color: #0077b6;
+    border-color: rgba(0, 119, 182, 0.35);
+}
+
+[data-theme="light"] .medical-zoom-canvas-area {
+    background: radial-gradient(ellipse at center, #e8e8ec 0%, #d0d0d8 100%);
+}
+
+[data-theme="light"] .medical-zoom-footer {
+    background: rgba(255, 255, 255, 0.98);
+    border-top-color: rgba(0, 0, 0, 0.08);
+    color: #555;
+}
+
+[data-theme="light"] .zoom-overlay-badge {
+    background: rgba(255, 255, 255, 0.88);
+    color: #0077b6;
+    border-color: rgba(0, 119, 182, 0.35);
+}
+
+[data-theme="light"] .image-zoom-trigger:hover {
+    box-shadow: 0 0 0 2px rgba(0, 119, 182, 0.4), 0 4px 20px rgba(0, 119, 182, 0.12);
+}
