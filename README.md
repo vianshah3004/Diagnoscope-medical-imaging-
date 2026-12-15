@@ -1,4 +1,5 @@
-# HealthLens
+# diagonoscope
+
  #api
 cd /Users/vineetkumarshah/Hackathon/atlas/unified-medical-api
 source .venv/bin/activate
