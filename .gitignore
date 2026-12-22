@@ -3,6 +3,9 @@
 .env
 .env.*
 !.env.example
+.vercel/
+# Local audit contains historical credentials
+/PROJECT_AUDIT.md
 
 # Python
 __pycache__/

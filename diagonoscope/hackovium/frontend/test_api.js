@@ -1,7 +1,7 @@
 import { Client } from "@gradio/client";
 import fs from "fs";
 
-const HF_TOKEN = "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";
+const HF_TOKEN = process.env.HF_TOKEN;
 const SPACE_ID = "vianshah/diagnoscope-ai";
 
 async function createDummyImage() {
@@ -15,7 +15,7 @@ async function createDummyImage() {
 async function runTests() {
     console.log("Starting Image API Tests...\n");
     try {
-        const client = await Client.connect(SPACE_ID, { hf_token: HF_TOKEN });
+        const client = await Client.connect(SPACE_ID, { token: HF_TOKEN });
         
         const dummyImage = await createDummyImage();
         

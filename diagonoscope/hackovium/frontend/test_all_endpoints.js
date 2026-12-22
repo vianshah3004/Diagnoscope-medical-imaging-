@@ -1,6 +1,6 @@
 import { Client } from "@gradio/client";
 
-const TOKEN = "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";
+const TOKEN = process.env.HF_TOKEN;
 const SPACE = "vianshah/diagnoscope-ai";
 
 // Use a tiny valid PNG for testing

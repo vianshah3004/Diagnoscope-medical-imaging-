@@ -1,7 +1,7 @@
 import { Client } from "@gradio/client";
 
 async function test() {
-    const client = await Client.connect("vianshah/diagnoscope-ai", { token: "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" });
+    const client = await Client.connect("vianshah/diagnoscope-ai", { token: process.env.HF_TOKEN });
     const b64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
     const blob = await (await fetch(`data:image/png;base64,${b64}`)).blob();
     

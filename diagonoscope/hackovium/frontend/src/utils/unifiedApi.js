@@ -1,8 +1,15 @@
-import { Client } from "@gradio/client";
-
 const API_ROOT = import.meta.env.VITE_UNIFIED_API_BASE_URL || 'http://127.0.0.1:8010/api/v1';
-const HF_TOKEN = import.meta.env.VITE_HF_TOKEN;
-const SPACE_ID = "vianshah/diagnoscope-ai";
+
+async function callAI(path, body, contentType) {
+    const response = await fetch(path, {
+        method: 'POST',
+        headers: { 'Content-Type': contentType, 'X-Atlas-Request': '1' },
+        body
+    });
+    if (response.status === 413) throw new Error('File too large for Vercel. Upload a file under 4.5 MB.');
+    if (!response.ok) throw new Error(await safeError(response));
+    return response.json();
+}
 
 const SCAN_TYPE_MAP = {
     'Tumor': 'brain',
@@ -103,7 +110,7 @@ function extractBase64FromJson(data) {
 export async function analyzeDisease(
     diseaseType,
     files,
-    { mcSamples = 1, analysisMode = 'standard', preferredEngine = null } = {}
+    { mcSamples = 1 } = {}
 ) {
     if (!files || files.length === 0) {
         throw new Error('No files selected for analysis.');
@@ -111,70 +118,9 @@ export async function analyzeDisease(
 
     const firstFile = files[0];
     const scanType = diseaseTypeToScanType(diseaseType);
-    const client = await Client.connect(SPACE_ID, { hf_token: HF_TOKEN });
-
-    const isEcgText = scanType === 'ecg' && (firstFile.name.endsWith('.csv') || firstFile.name.endsWith('.txt') || firstFile.name.endsWith('.dat'));
-
-    if (isEcgText) {
-        const result = await client.predict("/predict_ecg", {
-            file_path: files[0]
-        });
-        const data = result.data[0];
-
-        const confidenceVal = data.confidence !== undefined ? data.confidence : 0.9;
-        const finalConfidence = confidenceVal > 1 ? confidenceVal / 100 : confidenceVal;
-        const predictionVal = data.prediction || data.predicted_label || "Unknown";
-
-        // Extract images from Gallery (data[1]) only
-        let foundImages = extractGalleryImages(result.data[1]);
-        // Fallback: if Gallery was empty, try extracting from JSON
-        if (foundImages.length === 0) {
-            foundImages = extractBase64FromJson(data);
-        }
-
-        return {
-            results: [
-                {
-                    file_name: files[0].name,
-                    prediction: predictionVal,
-                    confidence: finalConfidence,
-                    probabilities: data.probabilities || null,
-                    source: { selected_engine: 'hf-space' },
-                    visuals: foundImages,
-                    details: data,
-                    ai_insight: data.ai_insight || data.insights || null
-                }
-            ]
-        };
-    }
-
-    let apiEndpoint = "/predict_atlas";
-    let args = {};
-
-    if (scanType === 'brain') {
-        apiEndpoint = "/predict_tumor";
-        args = { image_path: files[0] };
-    } else if (scanType === 'lung') {
-        apiEndpoint = "/predict_atlas";
-        args = { scan_type: "lung", mode: "detailed", mc_samples: mcSamples, image_path: files[0] };
-    } else if (scanType === 'skin') {
-        apiEndpoint = "/predict_atlas";
-        args = { scan_type: "skin", mode: "detailed", mc_samples: mcSamples, image_path: files[0] };
-    } else if (scanType === 'diabetic_retinopathy') {
-        apiEndpoint = "/predict_dr";
-        args = { image_path: files[0] };
-    } else if (scanType === 'fracture') {
-        apiEndpoint = "/predict_fracture";
-        args = { image_path: files[0] };
-    } else if (scanType === 'ecg') {
-        apiEndpoint = "/predict_atlas";
-        args = { scan_type: "ecg_image", mode: "detailed", mc_samples: mcSamples, image_path: files[0] };
-    } else {
-        apiEndpoint = "/predict_atlas";
-        args = { scan_type: "auto", mode: "detailed", mc_samples: mcSamples, image_path: files[0] };
-    }
-
-    const result = await client.predict(apiEndpoint, args);
+    const ext = firstFile.name.split('.').pop().toLowerCase();
+    const query = new URLSearchParams({ scanType, ext, mcSamples });
+    const result = await callAI('/api/predict?' + query, firstFile, 'application/octet-stream');
 
     // data[0] = JSON analysis, data[1] = Gallery of generated images
     const data = result.data[0];
@@ -235,9 +181,5 @@ async function safeError(response) {
 }
 
 export async function generateAITreatmentPlan(req) {
-    const client = await Client.connect(SPACE_ID, { hf_token: HF_TOKEN });
-    const result = await client.predict("/fetch_treatment_plan", {
-        result_data: req
-    });
-    return { treatment_plan: result.data[0] };
+    return callAI('/api/treatment', JSON.stringify(req), 'application/json');
 }

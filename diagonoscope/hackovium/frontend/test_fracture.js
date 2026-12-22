@@ -2,7 +2,7 @@ import { Client } from "@gradio/client";
 
 async function test() {
     console.log("Testing: /predict_fracture");
-    const client = await Client.connect("vianshah/diagnoscope-ai", { token: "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" });
+    const client = await Client.connect("vianshah/diagnoscope-ai", { token: process.env.HF_TOKEN });
     
     // create dummy 1x1 png file
     const b64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";

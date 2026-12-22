@@ -1,7 +1,7 @@
 import { Client, handle_file } from "@gradio/client";
 import fs from "fs";
 
-const HF_TOKEN = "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";
+const HF_TOKEN = process.env.HF_TOKEN;
 const SPACE_ID = "vianshah/diagnoscope-ai";
 
 async function runTests() {
@@ -10,7 +10,7 @@ async function runTests() {
     fs.writeFileSync("dummy_ecg.csv", dummyEcg);
     
     try {
-        const client = await Client.connect(SPACE_ID, { hf_token: HF_TOKEN });
+        const client = await Client.connect(SPACE_ID, { token: HF_TOKEN });
 
         console.log(`\n==========================================`);
         console.log(`Testing: /predict_ecg`);
